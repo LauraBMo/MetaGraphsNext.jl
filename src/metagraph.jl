@@ -24,6 +24,61 @@ It is recommended not to set `Label` to an integer type, so as to avoid confusio
 - `weight_function::WeightFunction`: function computing edge weight from edge metadata, its output must have the same type as `default_weight`
 - `default_weight::Weight`: default weight used when an edge doesn't exist
 """
+
+\"\"\"
+    AbstractMetaGraph{
+        Code<:Integer,
+        Graph<:AbstractGraph{Code},
+        Label,
+        VertexData,
+        EdgeData,
+        GraphData,
+        WeightFunction,
+        Weight
+    } <: AbstractGraph{Code}
+
+An abstract graph type with custom vertex labels containing vertex-, edge- and graph-level metadata.
+
+Vertex labels have type `Label`, while vertex (resp. edge, resp. graph) metadata has type `VertexData` (resp. `EdgeData`, resp. `GraphData`).
+It is recommended not to set `Label` to an integer type, so as to avoid confusion between vertex labels (which do not change as the graph evolves) and vertex codes (which have type `Code<:Integer` and can change as the graph evolves).
+\"\"\"
+abstract type AbstractMetaGraph{
+    Code<:Integer,
+    Graph<:AbstractGraph{Code},
+    Label,
+    VertexData,
+    EdgeData,
+    GraphData,
+    WeightFunction,
+    Weight,
+} <: AbstractGraph{Code} end
+
+\"\"\"
+    MetaGraph{
+        Code<:Integer,
+        Graph<:AbstractGraph{Code},
+        Label,
+        VertexData,
+        EdgeData,
+        GraphData,
+        WeightFunction,
+        Weight
+    } <: AbstractMetaGraph{Code, Graph, Label, VertexData, EdgeData, GraphData, WeightFunction, Weight}
+
+A concrete implementation of AbstractMetaGraph with custom vertex labels containing vertex-, edge- and graph-level metadata.
+
+Vertex labels have type `Label`, while vertex (resp. edge, resp. graph) metadata has type `VertexData` (resp. `EdgeData`, resp. `GraphData`).
+It is recommended not to set `Label` to an integer type, so as to avoid confusion between vertex labels (which do not change as the graph evolves) and vertex codes (which have type `Code<:Integer` and can change as the graph evolves).
+
+# Fields
+- `graph::Graph`: underlying, data-less graph with vertex codes of type `Code`
+- `vertex_labels::Dict{Code,Label}`: dictionary mapping vertex codes to vertex labels
+- `vertex_properties::Dict{Label,Tuple{Code,VertexData}}`: dictionary mapping vertex labels to vertex codes & metadata
+- `edge_data::Dict{Tuple{Label,Label},EdgeData}`: dictionary mapping edge labels such as `(label_u, label_v)` to edge metadata
+- `graph_data::GraphData`: metadata for the graph object as a whole
+- `weight_function::WeightFunction`: function computing edge weight from edge metadata, its output must have the same type as `default_weight`
+- `default_weight::Weight`: default weight used when an edge doesn't exist
+\"\"\"
 struct MetaGraph{
     Code<:Integer,
     Graph<:AbstractGraph{Code},
@@ -33,7 +88,7 @@ struct MetaGraph{
     GraphData,
     WeightFunction,
     Weight,
-} <: AbstractGraph{Code}
+} <: AbstractMetaGraph{Code, Graph, Label, VertexData, EdgeData, GraphData, WeightFunction, Weight}
     graph::Graph
     vertex_labels::Dict{Code,Label}
     vertex_properties::Dict{Label,Tuple{Code,VertexData}}
@@ -234,7 +289,7 @@ Find the vertex code (or index) associated with label `label`.
 
 This can be useful to pass to methods inherited from `Graphs`. Note, however, that vertex codes can be reassigned after vertex deletion.
 """
-function code_for(meta_graph::MetaGraph, label)
+function code_for(meta_graph::AbstractMetaGraph, label)
     return meta_graph.vertex_properties[label][1]
 end
 
@@ -245,10 +300,10 @@ Find the label associated with code `code`.
 
 This can be useful to interpret the results of methods inherited from `Graphs`. Note, however, that vertex codes can be reassigned after vertex deletion.
 """
-function label_for(meta_graph::MetaGraph, code::Integer)
+function label_for(meta_graph::AbstractMetaGraph, code::Integer)
     return meta_graph.vertex_labels[code]
 end
 
-function Graphs.transitiveclosure!(meta_graph::MetaGraph, selflooped=false)
-    throw(ArgumentError("transitiveclosure! not implemented for type MetaGraph"))
+function Graphs.transitiveclosure!(meta_graph::AbstractMetaGraph, selflooped=false)
+    throw(ArgumentError("transitiveclosure! not implemented for type AbstractMetaGraph"))
 end
